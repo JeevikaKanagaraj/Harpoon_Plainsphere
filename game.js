@@ -619,3 +619,157 @@
       document.getElementById("btn-victory-title").addEventListener("click", () => {
         this.setState(STATES.START);
       });
+      document.getElementById("btn-defeat-retry").addEventListener("click", () => {
+        this.startLevel(1);
+      });
+      document.getElementById("btn-defeat-title").addEventListener("click", () => {
+        this.setState(STATES.START);
+      });
+
+      document.getElementById("btn-pause-hud").addEventListener("click", () => {
+        if (this.state === STATES.PLAYING) this.setState(STATES.PAUSED);
+        else if (this.state === STATES.PAUSED) this.setState(STATES.PLAYING);
+      });
+      document.getElementById("btn-restart-hud").addEventListener("click", () => {
+        if (this.state === STATES.PLAYING || this.state === STATES.PAUSED) {
+          this.startLevel(this.levelIndex);
+        }
+      });
+      document.getElementById("btn-help-hud").addEventListener("click", () => {
+        this.ui.quickHelp.classList.toggle("hidden");
+      });
+      document.getElementById("btn-close-help").addEventListener("click", () => {
+        this.ui.quickHelp.classList.add("hidden");
+      });
+      this.ui.btnMute.addEventListener("click", () => {
+        this.toggleMute();
+      });
+
+      // Keyboard
+      window.addEventListener("keydown", (e) => {
+        const code = e.code;
+        if (
+          [
+            "ArrowUp",
+            "ArrowDown",
+            "ArrowLeft",
+            "ArrowRight",
+            "Space",
+            "Tab",
+          ].includes(code)
+        ) {
+          e.preventDefault();
+        }
+
+        if (e.repeat) return;
+
+        if (code === "KeyM") {
+          this.toggleMute();
+          return;
+        }
+
+        if (code === "Enter") {
+          if (this.state === STATES.START) {
+            this.startLevel(0);
+            return;
+          }
+          if (this.state === STATES.LEVEL_COMPLETE) {
+            this.startLevel(1);
+            return;
+          }
+          if (this.state === STATES.VICTORY) {
+            this.startLevel(0);
+            return;
+          }
+        }
+
+        if (code === "KeyP") {
+          if (this.state === STATES.PLAYING) {
+            this.setState(STATES.PAUSED);
+            return;
+          }
+          if (this.state === STATES.PAUSED) {
+            this.setState(STATES.PLAYING);
+            return;
+          }
+        }
+
+        if (code === "KeyR") {
+          if (
+            this.state === STATES.PLAYING ||
+            this.state === STATES.PAUSED ||
+            this.state === STATES.DEFEAT
+          ) {
+            this.startLevel(this.levelIndex);
+            return;
+          }
+        }
+
+        if (this.state !== STATES.PLAYING) return;
+
+        this.keys.add(code);
+
+        if (code === "Escape") {
+          this.releaseTether();
+          this.draggingWheel = null;
+        } else if (code === "Tab") {
+          this.cycleWheel();
+        } else if (code === "Digit1") {
+          this.selectWheel(0);
+        } else if (code === "Digit2") {
+          this.selectWheel(1);
+        } else if (code === "KeyE") {
+          // Optional E interaction to enter unlocked portal when nearby
+          if (
+            this.level.portal.open &&
+            dist(
+              this.player.x,
+              this.player.y,
+              this.level.portal.x,
+              this.level.portal.y
+            ) <= CONFIG.PORTAL_INTERACT_E_RADIUS
+          ) {
+            this.enterPortal();
+          }
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        this.keys.delete(e.code);
+      });
+
+      // Canvas Mouse
+      this.canvas.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+      });
+
+      this.canvas.addEventListener("mousedown", (e) => {
+        if (this.state !== STATES.PLAYING) return;
+        const pos = this.toWorldCoords(e.clientX, e.clientY);
+        this.mouse.x = pos.x;
+        this.mouse.y = pos.y;
+
+        if (e.button === 2) {
+          this.releaseTether();
+          this.draggingWheel = null;
+          return;
+        }
+
+        if (e.button !== 0) return;
+        this.mouse.down = true;
+
+        // 1. Check if player clicked on a star-wheel ring of an active nearby node
+        const wheelHit = this.findWheelHit(pos.x, pos.y);
+        if (wheelHit) {
+          this.selectedNodeIndex = wheelHit.nodeIndex;
+          this.selectedWheelIndex = wheelHit.wheelIndex;
+          this.draggingWheel = {
+            nodeIndex: wheelHit.nodeIndex,
+            wheelIndex: wheelHit.wheelIndex,
+            lastAngle: Math.atan2(
+              pos.y - this.level.nodes[wheelHit.nodeIndex].y,
+              pos.x - this.level.nodes[wheelHit.nodeIndex].x
+            ),
+          };
+          return;
+        }
