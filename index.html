@@ -130,3 +130,36 @@
             </div>
             <div class="guide-card">
               <h3>Level 2 Hazards</h3>
+              <ul>
+                <li><strong>3-Second Shadow:</strong> Traces your exact path from 3.0 seconds ago. Keep moving so it cannot catch you!</li>
+                <li><strong>Cable Tension:</strong> Pulling builds tension; heed the warning before the cable snaps and re-attach to a valid node.</li>
+              </ul>
+            </div>
+            <div class="guide-card">
+              <h3>System Keys</h3>
+              <ul>
+                <li><kbd>P</kbd> Pause / Resume</li>
+                <li><kbd>R</kbd> Restart Current Level</li>
+                <li><kbd>M</kbd> Mute / Unmute Sound</li>
+                <li><kbd>Enter</kbd> Start / Continue</li>
+              </ul>
+            </div>
+          </div>
+          <div class="button-row">
+            <button id="btn-instr-back" class="btn btn-secondary" type="button">Back</button>
+            <button id="btn-instr-start" class="btn btn-primary" type="button">Start Level 1</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="screen-pause" class="overlay hidden">
+        <div class="panel">
+          <h2>Expedition Paused</h2>
+          <p class="subtitle">Simulation, shadow replay, and cable timers are frozen.</p>
+          <div class="button-stack">
+            <button id="btn-resume" class="btn btn-primary" type="button">Resume (P)</button>
+            <button id="btn-pause-restart" class="btn btn-secondary" type="button">Restart Level (R)</button>
+            <button id="btn-pause-controls" class="btn btn-secondary" type="button">Controls &amp; Guide</button>
+            <button id="btn-pause-title" class="btn btn-ghost" type="button">Return to Title</button>
+          </div>
