@@ -1107,3 +1107,180 @@
       } else if (this.tutorial.movedDist >= 40) {
         this.tutorial.step = 2;
       } else {
+        this.tutorial.step = 1;
+      }
+    }
+
+    // =======================================================================
+    // UPDATE LOOP
+    // =======================================================================
+    startLoop() {
+      this.lastFrameTime = performance.now();
+      const tick = (now) => {
+        const rawDt = (now - this.lastFrameTime) / 1000;
+        this.lastFrameTime = now;
+        const dt = Math.min(rawDt, 0.05);
+
+        this.ambientTime += dt;
+        this.updateBackdrop(dt);
+
+        if (this.state === STATES.PLAYING) {
+          this.updateGameplay(dt);
+        }
+
+        this.render();
+        this.rafId = requestAnimationFrame(tick);
+      };
+      this.rafId = requestAnimationFrame(tick);
+    }
+
+    updateBackdrop(dt) {
+      for (const w of this.whales) {
+        w.x += w.speed * dt;
+        if (w.x > WORLD_W + 260) w.x = -260;
+      }
+      for (const c of this.clouds) {
+        c.x += c.speed * dt;
+        if (c.x - c.rx > WORLD_W + 120) c.x = -c.rx - 80;
+      }
+    }
+
+    updateGameplay(dt) {
+      this.levelTime += dt;
+
+      if (this.bannerTimer > 0) {
+        this.bannerTimer -= dt;
+        if (this.bannerTimer <= 0) {
+          this.ui.eventBanner.classList.add("hidden");
+        }
+      }
+
+      if (this.cableCooldown > 0) {
+        this.cableCooldown = Math.max(0, this.cableCooldown - dt);
+      }
+
+      // 1. Player Movement (WASD / Arrows)
+      let moveX = 0;
+      let moveY = 0;
+      if (this.keys.has("KeyW") || this.keys.has("ArrowUp")) moveY -= 1;
+      if (this.keys.has("KeyS") || this.keys.has("ArrowDown")) moveY += 1;
+      if (this.keys.has("KeyA") || this.keys.has("ArrowLeft")) moveX -= 1;
+      if (this.keys.has("KeyD") || this.keys.has("ArrowRight")) moveX += 1;
+
+      if (moveX !== 0 || moveY !== 0) {
+        const len = Math.hypot(moveX, moveY);
+        moveX /= len;
+        moveY /= len;
+        this.player.facing = Math.atan2(moveY, moveX);
+      }
+
+      // 2. Tether Pulling & Cable Tension
+      const isPulling =
+        this.tetheredNodeIndex !== -1 &&
+        !this.draggingWheel &&
+        (this.mouse.down || this.keys.has("Space"));
+
+      let pullVX = 0;
+      let pullVY = 0;
+
+      if (this.tetheredNodeIndex !== -1) {
+        const tNode = this.level.nodes[this.tetheredNodeIndex];
+        const dToNode = dist(this.player.x, this.player.y, tNode.x, tNode.y);
+
+        if (dToNode > CONFIG.TETHER_MAX_RANGE + 18) {
+          this.releaseTether();
+          this.showBanner("Tether stretched beyond max range and released.", "warn", 1.8);
+        } else if (isPulling && dToNode > 26) {
+          const nx = (tNode.x - this.player.x) / dToNode;
+          const ny = (tNode.y - this.player.y) / dToNode;
+          pullVX = nx * CONFIG.TETHER_PULL_SPEED;
+          pullVY = ny * CONFIG.TETHER_PULL_SPEED;
+          this.player.facing = Math.atan2(ny, nx);
+        }
+
+        if (this.level.hasCableSnap && this.tetheredNodeIndex !== -1) {
+          const drain = isPulling
+            ? CONFIG.CABLE_DRAIN_PULL
+            : CONFIG.CABLE_DRAIN_IDLE;
+          this.cableIntegrity = Math.max(0, this.cableIntegrity - drain * dt);
+
+          if (
+            this.cableIntegrity > 0 &&
+            this.cableIntegrity <= CONFIG.CABLE_WARN_THRESHOLD
+          ) {
+            this.sfx.cableWarn();
+          }
+
+          if (this.cableIntegrity <= 0) {
+            this.tetheredNodeIndex = -1;
+            this.cableIntegrity = 100;
+            this.cableCooldown = CONFIG.CABLE_SNAP_COOLDOWN;
+            this.sfx.cableSnap();
+            this.spawnBurst(this.player.x, this.player.y, "#ffbe55", 20);
+            this.showBanner(
+              "Winch cable SNAPPED! Re-attach to a valid node.",
+              "danger",
+              2.2
+            );
+          }
+        }
+      }
+
+      const prevX = this.player.x;
+      const prevY = this.player.y;
+      const totalVX = moveX * CONFIG.PLAYER_SPEED + pullVX;
+      const totalVY = moveY * CONFIG.PLAYER_SPEED + pullVY;
+      const nextX = clamp(this.player.x + totalVX * dt, 24, WORLD_W - 24);
+      const nextY = clamp(this.player.y + totalVY * dt, 24, WORLD_H - 24);
+
+      if (isPulling) {
+        this.player.x = nextX;
+        this.player.y = nextY;
+      } else {
+        if (pointInAnyDock(this.player.x, this.player.y, this.level.docks)) {
+          if (pointInAnyDock(nextX, this.player.y, this.level.docks)) {
+            this.player.x = nextX;
+          }
+          if (pointInAnyDock(this.player.x, nextY, this.level.docks)) {
+            this.player.y = nextY;
+          }
+        } else {
+          const target = nearestPointOnDocks(
+            this.player.x,
+            this.player.y,
+            this.level.docks
+          );
+          const dx = target.x - this.player.x;
+          const dy = target.y - this.player.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 1) {
+            const step = Math.min(d, 260 * dt);
+            this.player.x += (dx / d) * step;
+            this.player.y += (dy / d) * step;
+          }
+        }
+      }
+
+      this.tutorial.movedDist += dist(prevX, prevY, this.player.x, this.player.y);
+
+      // 3. Keyboard Star-Wheel Rotation (Q / E)
+      const qDown = this.keys.has("KeyQ");
+      const eDown = this.keys.has("KeyE");
+      if (qDown !== eDown) {
+        const activeNode = this.getActivePlanisphereNode();
+        if (activeNode && !activeNode.solved) {
+          const d = dist(this.player.x, this.player.y, activeNode.x, activeNode.y);
+          if (d <= CONFIG.NODE_INTERACT_RADIUS) {
+            const wheelIdx = clamp(
+              this.selectedWheelIndex,
+              0,
+              activeNode.wheels.length - 1
+            );
+            const wheel = activeNode.wheels[wheelIdx];
+            const dir = eDown ? 1 : -1;
+            this.rotateWheel(activeNode, wheel, dir * CONFIG.WHEEL_ROTATE_SPEED * dt);
+          }
+        }
+      }
+
+      // 4. Shadow History & 3-Second Delayed Replay (Level 2)
