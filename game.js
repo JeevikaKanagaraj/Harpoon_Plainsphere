@@ -1284,3 +1284,180 @@
       }
 
       // 4. Shadow History & 3-Second Delayed Replay (Level 2)
+      if (this.level.hasShadow) {
+        this.updateShadow();
+        if (this.state !== STATES.PLAYING) return;
+      }
+
+      // 5. Portal Entry Check
+      if (this.level.portal.open) {
+        const dPortal = dist(
+          this.player.x,
+          this.player.y,
+          this.level.portal.x,
+          this.level.portal.y
+        );
+        if (dPortal <= CONFIG.PORTAL_ENTRY_RADIUS) {
+          this.enterPortal();
+          return;
+        }
+      }
+
+      // 6. Particles
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) {
+          this.particles.splice(i, 1);
+        }
+      }
+
+      this.updateTutorialStep();
+      this.updateHUD();
+    }
+
+    updateShadow() {
+      this.shadowHistory.push({
+        t: this.levelTime,
+        x: this.player.x,
+        y: this.player.y,
+      });
+
+      const pruneBefore = this.levelTime - CONFIG.SHADOW_HISTORY_KEEP;
+      while (
+        this.shadowHistory.length > 2 &&
+        this.shadowHistory[1].t < pruneBefore
+      ) {
+        this.shadowHistory.shift();
+      }
+
+      if (this.levelTime < CONFIG.SHADOW_DELAY) {
+        this.shadow.active = false;
+        this.shadow.x = this.level.spawn.x;
+        this.shadow.y = this.level.spawn.y;
+        return;
+      }
+
+      this.shadow.active = true;
+      const targetT = this.levelTime - CONFIG.SHADOW_DELAY;
+
+      let s0 = this.shadowHistory[0];
+      let s1 = this.shadowHistory[this.shadowHistory.length - 1];
+      for (let i = 0; i < this.shadowHistory.length - 1; i++) {
+        if (
+          this.shadowHistory[i].t <= targetT &&
+          this.shadowHistory[i + 1].t >= targetT
+        ) {
+          s0 = this.shadowHistory[i];
+          s1 = this.shadowHistory[i + 1];
+          break;
+        }
+      }
+
+      const span = s1.t - s0.t;
+      const alpha = span > 0.0001 ? clamp((targetT - s0.t) / span, 0, 1) : 0;
+      this.shadow.x = s0.x + (s1.x - s0.x) * alpha;
+      this.shadow.y = s0.y + (s1.y - s0.y) * alpha;
+
+      if (
+        dist(this.player.x, this.player.y, this.shadow.x, this.shadow.y) <=
+        CONFIG.SHADOW_COLLISION_RADIUS
+      ) {
+        this.sfx.defeat();
+        this.setState(STATES.DEFEAT);
+      }
+    }
+
+    // =======================================================================
+    // HUD & TUTORIAL UI UPDATES
+    // =======================================================================
+    updateHUD() {
+      if (this.state !== STATES.PLAYING && this.state !== STATES.PAUSED) return;
+
+      const solved = this.level.nodes.filter((n) => n.solved).length;
+      const total = this.level.nodes.length;
+      const activeNode = this.getActivePlanisphereNode();
+      const nearNode =
+        activeNode &&
+        dist(this.player.x, this.player.y, activeNode.x, activeNode.y) <=
+          CONFIG.NODE_INTERACT_RADIUS;
+
+      this.ui.hudLevel.textContent = this.level.shortName;
+      this.ui.hudSolved.textContent = `${solved} / ${total}`;
+      this.ui.hudNode.textContent = activeNode ? activeNode.name : "None";
+
+      if (activeNode && nearNode) {
+        const w =
+          activeNode.wheels[
+            clamp(this.selectedWheelIndex, 0, activeNode.wheels.length - 1)
+          ];
+        this.ui.hudWheel.textContent = w
+          ? `${w.name.replace(" Wheel", "")}${w.aligned ? " ✓" : ""}`
+          : "—";
+      } else {
+        this.ui.hudWheel.textContent = "—";
+      }
+
+      if (this.level.portal.open) {
+        this.ui.hudObjective.textContent =
+          "Portal unlocked! Walk into the glowing Sky Portal.";
+        this.ui.hudContext.textContent =
+          "Walk into the portal on the upper dock (or press E next to it).";
+      } else if (nearNode && !activeNode.solved) {
+        this.ui.hudObjective.textContent = `Align ${activeNode.name}'s star-wheels`;
+        this.ui.hudContext.textContent =
+          "Q / E or drag a wheel ring to match the dashed constellation • Tab switches wheel";
+      } else if (this.tetheredNodeIndex !== -1) {
+        const tn = this.level.nodes[this.tetheredNodeIndex];
+        this.ui.hudObjective.textContent = `Tethered to ${tn.name}`;
+        this.ui.hudContext.textContent =
+          "Hold Left Mouse Button or Space to pull • Right-click / Esc to release";
+      } else {
+        this.ui.hudObjective.textContent =
+          total === 1
+            ? "Attach your tether to the Lyra Winch"
+            : `Solve all ${total} planisphere nodes (${solved}/${total})`;
+        this.ui.hudContext.textContent =
+          "Left-click a glowing brass planisphere node to attach your winch tether";
+      }
+
+      if (this.tetheredNodeIndex !== -1) {
+        this.ui.hudTether.textContent = `Tether: ${this.level.nodes[this.tetheredNodeIndex].name}`;
+        this.ui.hudTether.className = "hud-pill connected";
+      } else {
+        this.ui.hudTether.textContent = "Tether: Off";
+        this.ui.hudTether.className = "hud-pill";
+      }
+
+      if (this.level.hasCableSnap) {
+        this.ui.hudCable.classList.remove("hidden");
+        if (this.cableCooldown > 0) {
+          this.ui.hudCable.textContent = "Cable: SNAPPED!";
+          this.ui.hudCable.className = "hud-pill danger";
+        } else {
+          const pct = Math.round(this.cableIntegrity);
+          this.ui.hudCable.textContent = `Cable: ${pct}%`;
+          this.ui.hudCable.className =
+            pct <= CONFIG.CABLE_WARN_THRESHOLD ? "hud-pill warn" : "hud-pill";
+        }
+      } else {
+        this.ui.hudCable.classList.add("hidden");
+      }
+
+      if (this.level.hasShadow) {
+        this.ui.hudShadow.classList.remove("hidden");
+        if (this.shadow.active) {
+          const dShadow = Math.round(
+            dist(this.player.x, this.player.y, this.shadow.x, this.shadow.y)
+          );
+          this.ui.hudShadow.textContent = `Shadow: ${dShadow}px`;
+          this.ui.hudShadow.className =
+            dShadow < 115 ? "hud-pill danger" : "hud-pill warn";
+        } else {
+          const rem = Math.max(0, CONFIG.SHADOW_DELAY - this.levelTime).toFixed(1);
+          this.ui.hudShadow.textContent = `Shadow in ${rem}s`;
+          this.ui.hudShadow.className = "hud-pill";
+        }
+      } else {
