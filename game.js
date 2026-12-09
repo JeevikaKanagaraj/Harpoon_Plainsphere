@@ -773,3 +773,159 @@
           };
           return;
         }
+
+        // 2. Check if player clicked on a planisphere node to attach tether
+        const nodeIdx = this.findNodeHit(pos.x, pos.y);
+        if (nodeIdx !== -1) {
+          this.tryAttachTether(nodeIdx);
+        }
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        const pos = this.toWorldCoords(e.clientX, e.clientY);
+        this.mouse.x = pos.x;
+        this.mouse.y = pos.y;
+        this.hoveredNodeIndex =
+          this.state === STATES.PLAYING ? this.findNodeHit(pos.x, pos.y) : -1;
+
+        if (this.state === STATES.PLAYING && this.draggingWheel) {
+          const node = this.level.nodes[this.draggingWheel.nodeIndex];
+          if (!node || node.solved) {
+            this.draggingWheel = null;
+            return;
+          }
+          const wheel = node.wheels[this.draggingWheel.wheelIndex];
+          const curAngle = Math.atan2(pos.y - node.y, pos.x - node.x);
+          let delta = curAngle - this.draggingWheel.lastAngle;
+          if (delta > Math.PI) delta -= Math.PI * 2;
+          if (delta < -Math.PI) delta += Math.PI * 2;
+          this.draggingWheel.lastAngle = curAngle;
+          this.rotateWheel(node, wheel, delta);
+        }
+      });
+
+      window.addEventListener("mouseup", (e) => {
+        if (e.button === 0) {
+          this.mouse.down = false;
+          this.draggingWheel = null;
+        }
+      });
+
+      // Focus safety
+      window.addEventListener("blur", () => {
+        this.clearHeldInputs();
+        if (this.state === STATES.PLAYING) {
+          this.setState(STATES.PAUSED);
+        }
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          this.clearHeldInputs();
+          if (this.state === STATES.PLAYING) {
+            this.setState(STATES.PAUSED);
+          }
+        }
+      });
+    }
+
+    toggleMute() {
+      this.sfx.muted = !this.sfx.muted;
+      this.ui.btnMute.textContent = this.sfx.muted ? "🔇" : "🔊";
+    }
+
+    // =======================================================================
+    // STATE & LEVEL LIFECYCLE
+    // =======================================================================
+    setState(newState) {
+      this.state = newState;
+      this.clearHeldInputs();
+      this.syncOverlays();
+      this.updateHUD();
+      // Ensure canvas measures cleanly after HUD show/hide changes flex height
+      requestAnimationFrame(() => this.updateCanvasSize());
+    }
+
+    syncOverlays() {
+      const show = (el, vis) => el.classList.toggle("hidden", !vis);
+      show(this.ui.screenStart, this.state === STATES.START);
+      show(this.ui.screenInstructions, this.state === STATES.INSTRUCTIONS);
+      show(this.ui.screenPause, this.state === STATES.PAUSED);
+      show(this.ui.screenLevelComplete, this.state === STATES.LEVEL_COMPLETE);
+      show(this.ui.screenVictory, this.state === STATES.VICTORY);
+      show(this.ui.screenDefeat, this.state === STATES.DEFEAT);
+
+      const inGame =
+        this.state === STATES.PLAYING || this.state === STATES.PAUSED;
+      show(this.ui.hud, inGame);
+      show(this.ui.tutorialCard, inGame && this.levelIndex === 0);
+      show(this.ui.l2Checklist, inGame && this.levelIndex === 1);
+
+      if (!inGame) {
+        this.ui.quickHelp.classList.add("hidden");
+        this.ui.eventBanner.classList.add("hidden");
+      }
+    }
+
+    startLevel(index) {
+      this.levelIndex = index;
+      this.level = createLevel(index);
+      this.levelTime = 0;
+
+      this.player.x = this.level.spawn.x;
+      this.player.y = this.level.spawn.y;
+      this.player.vx = 0;
+      this.player.vy = 0;
+      this.player.facing = 0;
+
+      this.selectedNodeIndex = 0;
+      this.selectedWheelIndex = 0;
+      this.tetheredNodeIndex = -1;
+      this.cableIntegrity = 100;
+      this.cableCooldown = 0;
+
+      this.tutorial = {
+        movedDist: 0,
+        hasTethered: false,
+        hasPulledNear: false,
+        step: 1,
+      };
+
+      this.shadowHistory = [{ t: 0, x: this.player.x, y: this.player.y }];
+      this.shadow = {
+        x: this.player.x,
+        y: this.player.y,
+        active: false,
+      };
+
+      this.particles = [];
+      this.clearHeldInputs();
+      this.setState(STATES.PLAYING);
+
+      if (index === 0) {
+        this.showBanner("Welcome! Follow the guide in the bottom-left corner.", "info", 3.2);
+      } else {
+        this.showBanner(
+          "Level 2: Shadow emerges in 3.0s! Solve all 3 planispheres.",
+          "warn",
+          3.4
+        );
+      }
+    }
+
+    showBanner(text, kind = "info", duration = 2.4) {
+      this.ui.eventBanner.textContent = text;
+      this.ui.eventBanner.className = "event-banner";
+      if (kind === "warn") this.ui.eventBanner.classList.add("warn");
+      if (kind === "danger") this.ui.eventBanner.classList.add("danger");
+      this.ui.eventBanner.classList.remove("hidden");
+      this.bannerTimer = duration;
+    }
+
+    enterPortal() {
+      if (!this.level.portal.open) return;
+      if (this.levelIndex === 0) {
+        this.sfx.portalOpen();
+        this.setState(STATES.LEVEL_COMPLETE);
+      } else {
+        this.sfx.victory();
