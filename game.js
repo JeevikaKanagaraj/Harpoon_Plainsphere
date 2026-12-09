@@ -463,3 +463,159 @@
       this.cableCooldown = 0;
 
       // Level 1 Sequential Tutorial Progress
+      this.tutorial = {
+        movedDist: 0,
+        hasTethered: false,
+        hasPulledNear: false,
+        step: 1,
+      };
+
+      // Shadow (Level 2)
+      this.shadowHistory = [];
+      this.shadow = { x: 0, y: 0, active: false };
+
+      // Ambient & Effects
+      this.particles = [];
+      this.stars = this.generateBackdropStars(150);
+      this.whales = [
+        { x: 240, y: 120, scale: 1.15, speed: 11, phase: 0.4 },
+        { x: 960, y: 615, scale: 0.82, speed: 7.5, phase: 2.3 },
+      ];
+      this.clouds = [
+        { x: 180, y: 650, rx: 220, ry: 46, speed: 5.5 },
+        { x: 650, y: 695, rx: 310, ry: 52, speed: 4.0 },
+        { x: 1120, y: 650, rx: 230, ry: 44, speed: 6.2 },
+        { x: 1080, y: 110, rx: 170, ry: 34, speed: 4.8 },
+        { x: 420, y: 95, rx: 190, ry: 32, speed: 3.6 },
+      ];
+      this.bannerTimer = 0;
+
+      // Input State
+      this.keys = new Set();
+      this.mouse = { x: WORLD_W / 2, y: WORLD_H / 2, down: false };
+      this.hoveredNodeIndex = -1;
+      this.draggingWheel = null;
+
+      this.lastFrameTime = 0;
+      this.rafId = null;
+
+      this.bindEvents();
+      this.updateCanvasSize();
+      this.syncOverlays();
+      this.startLoop();
+    }
+
+    generateBackdropStars(count) {
+      const list = [];
+      for (let i = 0; i < count; i++) {
+        list.push({
+          nx: Math.random(),
+          ny: Math.random(),
+          r: 0.8 + Math.random() * 1.9,
+          twinkle: Math.random() * Math.PI * 2,
+          speed: 0.8 + Math.random() * 1.5,
+          cyan: Math.random() < 0.25,
+        });
+      }
+      return list;
+    }
+
+    // =======================================================================
+    // RESPONSIVE CANVAS & COORDINATE MAPPING
+    // =======================================================================
+    updateCanvasSize() {
+      if (!this.stage || !this.canvas) return;
+      const rect = this.stage.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(rect.width * dpr);
+      const targetH = Math.round(rect.height * dpr);
+
+      if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
+        this.canvas.width = targetW;
+        this.canvas.height = targetH;
+      }
+
+      const scale = Math.min(rect.width / WORLD_W, rect.height / WORLD_H);
+      this.view = {
+        width: rect.width,
+        height: rect.height,
+        dpr,
+        scale,
+        offsetX: (rect.width - WORLD_W * scale) / 2,
+        offsetY: (rect.height - WORLD_H * scale) / 2,
+      };
+    }
+
+    toWorldCoords(clientX, clientY) {
+      const rect = this.canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) {
+        return { x: WORLD_W / 2, y: WORLD_H / 2 };
+      }
+      const scale = Math.min(rect.width / WORLD_W, rect.height / WORLD_H);
+      const offsetX = (rect.width - WORLD_W * scale) / 2;
+      const offsetY = (rect.height - WORLD_H * scale) / 2;
+      return {
+        x: (clientX - rect.left - offsetX) / scale,
+        y: (clientY - rect.top - offsetY) / scale,
+      };
+    }
+
+    clearHeldInputs() {
+      this.keys.clear();
+      this.mouse.down = false;
+      this.draggingWheel = null;
+    }
+
+    bindEvents() {
+      // Resize handling
+      window.addEventListener("resize", () => this.updateCanvasSize());
+      if (typeof ResizeObserver !== "undefined" && this.stage) {
+        const ro = new ResizeObserver(() => this.updateCanvasSize());
+        ro.observe(this.stage);
+      }
+
+      // Buttons
+      document.getElementById("btn-start").addEventListener("click", () => {
+        this.startLevel(0);
+      });
+      document.getElementById("btn-instructions").addEventListener("click", () => {
+        this.instructionsReturnState = STATES.START;
+        this.setState(STATES.INSTRUCTIONS);
+      });
+      document.getElementById("btn-instr-back").addEventListener("click", () => {
+        this.setState(this.instructionsReturnState);
+      });
+      document.getElementById("btn-instr-start").addEventListener("click", () => {
+        if (this.instructionsReturnState === STATES.PAUSED) {
+          this.setState(STATES.PLAYING);
+        } else {
+          this.startLevel(0);
+        }
+      });
+      document.getElementById("btn-resume").addEventListener("click", () => {
+        this.setState(STATES.PLAYING);
+      });
+      document.getElementById("btn-pause-restart").addEventListener("click", () => {
+        this.startLevel(this.levelIndex);
+      });
+      document.getElementById("btn-pause-controls").addEventListener("click", () => {
+        this.instructionsReturnState = STATES.PAUSED;
+        this.setState(STATES.INSTRUCTIONS);
+      });
+      document.getElementById("btn-pause-title").addEventListener("click", () => {
+        this.setState(STATES.START);
+      });
+      document.getElementById("btn-next-level").addEventListener("click", () => {
+        this.startLevel(1);
+      });
+      document.getElementById("btn-lc-title").addEventListener("click", () => {
+        this.setState(STATES.START);
+      });
+      document.getElementById("btn-victory-replay").addEventListener("click", () => {
+        this.startLevel(0);
+      });
+      document.getElementById("btn-victory-title").addEventListener("click", () => {
+        this.setState(STATES.START);
+      });
