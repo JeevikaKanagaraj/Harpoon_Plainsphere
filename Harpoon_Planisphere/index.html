@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Harpoon Planisphere</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Dedicated Top HUD Bar (outside canvas so it never overlaps gameplay) -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-left">
+        <div class="hud-badge" id="hud-level-name">Level 1</div>
+        <div class="hud-stat">
+          <span class="hud-label">Solved</span>
+          <span class="hud-value" id="hud-solved">0 / 1</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Node</span>
+          <span class="hud-value" id="hud-node">None</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Wheel</span>
+          <span class="hud-value" id="hud-wheel">—</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="hud-objective" id="hud-objective">Explore the dock</div>
+        <div class="hud-context" id="hud-context"></div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-pill" id="hud-tether">Tether: Off</div>
+        <div class="hud-pill hidden" id="hud-cable">Cable: 100%</div>
+        <div class="hud-pill hidden" id="hud-shadow">Shadow: 3.0s</div>
+        <div class="hud-actions">
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound (M)">🔊</button>
+          <button id="btn-help-hud" class="icon-btn icon-btn-text" type="button" title="Toggle Controls Panel">Controls</button>
+          <button id="btn-restart-hud" class="icon-btn icon-btn-text" type="button" title="Restart Level (R)">Restart</button>
+          <button id="btn-pause-hud" class="icon-btn icon-btn-text" type="button" title="Pause (P)">Pause</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Full-Bleed Canvas Stage -->
+    <main id="game-stage">
+      <canvas id="game-canvas" aria-label="Harpoon Planisphere game canvas"></canvas>
+
+      <!-- Sequential Beginner Tutorial Card (Level 1) -->
+      <aside id="tutorial-card" class="tutorial-card hidden" aria-live="polite">
+        <div class="tutorial-step-badge" id="tutorial-step-badge">Step 1 of 6</div>
+        <div class="tutorial-title" id="tutorial-title">Move Your Explorer</div>
+        <div class="tutorial-body" id="tutorial-body">Use WASD or Arrow keys to walk around the dock.</div>
+      </aside>
+
+      <!-- Level 2 Node Checklist -->
+      <aside id="level2-checklist" class="l2-checklist hidden" aria-label="Planisphere Nodes">
+        <div class="l2-title">Planispheres</div>
+        <ul id="l2-node-list"></ul>
+      </aside>
+
+      <!-- Compact In-Game Help Panel -->
+      <aside id="quick-help" class="quick-help hidden">
+        <div class="quick-help-header">
+          <span class="quick-help-title">Controls</span>
+          <button id="btn-close-help" class="quick-help-close" type="button" aria-label="Close Controls">×</button>
+        </div>
+        <ul>
+          <li><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</li>
+          <li><kbd>Click Node</kbd> Attach Tether</li>
+          <li><kbd>Hold LMB</kbd> / <kbd>Space</kbd> Pull Tether</li>
+          <li><kbd>Q</kbd> / <kbd>E</kbd> or <kbd>Drag</kbd> Rotate Wheel</li>
+          <li><kbd>Tab</kbd> / <kbd>1</kbd> <kbd>2</kbd> Switch Wheel</li>
+          <li><kbd>RMB</kbd> / <kbd>Esc</kbd> Release Tether</li>
+          <li><kbd>P</kbd> Pause &nbsp; <kbd>R</kbd> Restart &nbsp; <kbd>M</kbd> Mute</li>
+        </ul>
+      </aside>
+
+      <!-- Toast / Event Banner -->
+      <div id="event-banner" class="event-banner hidden" role="status"></div>
+
+      <!-- Start Screen -->
+      <section id="screen-start" class="overlay">
+        <div class="panel panel-hero">
+          <div class="eyebrow">Celestial Mechanical Puzzle</div>
+          <h1>Harpoon Planisphere</h1>
+          <p class="premise">
+            Explore floating cloud docks moored beside ancient sky-whales.
+            Fire your winch-tether to brass planisphere nodes, rotate concentric
+            star-wheel masks to align lost constellations, and open the sky portals—while
+            outmaneuvering your own 3-second delayed shadow.
+          </p>
+          <div class="button-row">
+            <button id="btn-start" class="btn btn-primary" type="button">Start Expedition (Enter)</button>
+            <button id="btn-instructions" class="btn btn-secondary" type="button">Controls &amp; Guide</button>
+          </div>
+          <div class="controls-preview">
+            <span><kbd>WASD</kbd> Move</span>
+            <span><kbd>Click Node</kbd> Tether</span>
+            <span><kbd>Hold LMB / Space</kbd> Pull</span>
+            <span><kbd>Q / E</kbd> or <kbd>Drag</kbd> Rotate Wheel</span>
+            <span><kbd>RMB / Esc</kbd> Release</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Instructions / Controls Screen -->
+      <section id="screen-instructions" class="overlay hidden">
+        <div class="panel panel-wide">
+          <h2>Controls &amp; Mechanics</h2>
+          <div class="guide-grid">
+            <div class="guide-card">
+              <h3>Movement &amp; Winch Tether</h3>
+              <ul>
+                <li><strong>Move:</strong> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or Arrow keys</li>
+                <li><strong>Attach Tether:</strong> Left-click a brass planisphere node within range</li>
+                <li><strong>Pull Towards Node:</strong> Hold Left Mouse Button or <kbd>Space</kbd> while tethered</li>
+                <li><strong>Release / Cancel:</strong> Right-click or press <kbd>Esc</kbd></li>
+              </ul>
+            </div>
+            <div class="guide-card">
+              <h3>Star-Wheel Planispheres</h3>
+              <ul>
+                <li><strong>Select Wheel:</strong> Press <kbd>Tab</kbd>, <kbd>1</kbd>/<kbd>2</kbd>, or click a wheel ring</li>
+                <li><strong>Rotate Wheel:</strong> <kbd>Q</kbd> (CCW) / <kbd>E</kbd> (CW) or drag the wheel directly with the mouse</li>
+                <li><strong>Align Constellation:</strong> Match each wheel's stars to the glowing target sockets</li>
+              </ul>
+            </div>
+            <div class="guide-card">
+              <h3>Level 2 Hazards</h3>
+              <ul>
+                <li><strong>3-Second Shadow:</strong> Traces your exact path from 3.0 seconds ago. Keep moving so it cannot catch you!</li>
+                <li><strong>Cable Tension:</strong> Pulling builds tension; heed the warning before the cable snaps and re-attach to a valid node.</li>
+              </ul>
+            </div>
+            <div class="guide-card">
+              <h3>System Keys</h3>
+              <ul>
+                <li><kbd>P</kbd> Pause / Resume</li>
+                <li><kbd>R</kbd> Restart Current Level</li>
+                <li><kbd>M</kbd> Mute / Unmute Sound</li>
+                <li><kbd>Enter</kbd> Start / Continue</li>
+              </ul>
+            </div>
+          </div>
+          <div class="button-row">
+            <button id="btn-instr-back" class="btn btn-secondary" type="button">Back</button>
+            <button id="btn-instr-start" class="btn btn-primary" type="button">Start Level 1</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="screen-pause" class="overlay hidden">
+        <div class="panel">
+          <h2>Expedition Paused</h2>
+          <p class="subtitle">Simulation, shadow replay, and cable timers are frozen.</p>
+          <div class="button-stack">
+            <button id="btn-resume" class="btn btn-primary" type="button">Resume (P)</button>
+            <button id="btn-pause-restart" class="btn btn-secondary" type="button">Restart Level (R)</button>
+            <button id="btn-pause-controls" class="btn btn-secondary" type="button">Controls &amp; Guide</button>
+            <button id="btn-pause-title" class="btn btn-ghost" type="button">Return to Title</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level 1 Complete Overlay -->
+      <section id="screen-level-complete" class="overlay hidden">
+        <div class="panel">
+          <div class="eyebrow">Level 1 Complete</div>
+          <h2>Calm Sky-Whale Docks Cleared</h2>
+          <p class="subtitle">
+            The constellation is aligned and the sky portal carried you onward.
+            Ahead lie the Fractured Sky-Whale Docks—beware your 3-second shadow and strained winch cables.
+          </p>
+          <div class="button-row">
+            <button id="btn-next-level" class="btn btn-primary" type="button">Enter Level 2 (Enter)</button>
+            <button id="btn-lc-title" class="btn btn-ghost" type="button">Return to Title</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Victory Overlay -->
+      <section id="screen-victory" class="overlay hidden">
+        <div class="panel">
+          <div class="eyebrow">Expedition Complete</div>
+          <h2>Sky-Whale Planisphere Restored</h2>
+          <p class="subtitle" id="victory-summary">
+            All constellations across the fractured docks are aligned and you escaped the shadow through the final portal.
+          </p>
+          <div class="button-row">
+            <button id="btn-victory-replay" class="btn btn-primary" type="button">Play Again</button>
+            <button id="btn-victory-title" class="btn btn-secondary" type="button">Return to Title</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Defeat Overlay -->
+      <section id="screen-defeat" class="overlay hidden">
+        <div class="panel panel-danger">
+          <div class="eyebrow">Caught by the Echo</div>
+          <h2>The 3-Second Shadow Claimed You</h2>
+          <p class="subtitle" id="defeat-reason">
+            Your delayed shadow caught up to your position on the fractured docks.
+          </p>
+          <div class="button-row">
+            <button id="btn-defeat-retry" class="btn btn-primary" type="button">Retry Level 2 (R)</button>
+            <button id="btn-defeat-title" class="btn btn-secondary" type="button">Return to Title</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
