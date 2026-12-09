@@ -929,3 +929,181 @@
         this.setState(STATES.LEVEL_COMPLETE);
       } else {
         this.sfx.victory();
+        this.setState(STATES.VICTORY);
+      }
+    }
+
+    // =======================================================================
+    // TETHER & PLANISPHERE INTERACTION
+    // =======================================================================
+    findNodeHit(wx, wy) {
+      for (let i = 0; i < this.level.nodes.length; i++) {
+        const n = this.level.nodes[i];
+        if (dist(wx, wy, n.x, n.y) <= CONFIG.NODE_HIT_RADIUS) {
+          return i;
+        }
+      }
+      return -1;
+    }
+
+    findWheelHit(wx, wy) {
+      for (let i = 0; i < this.level.nodes.length; i++) {
+        const n = this.level.nodes[i];
+        if (n.solved) continue;
+        if (dist(this.player.x, this.player.y, n.x, n.y) > CONFIG.NODE_INTERACT_RADIUS) {
+          continue;
+        }
+        const d = dist(wx, wy, n.x, n.y);
+        for (let w = n.wheels.length - 1; w >= 0; w--) {
+          const wheel = n.wheels[w];
+          if (Math.abs(d - wheel.radius) <= 22) {
+            return { nodeIndex: i, wheelIndex: w };
+          }
+        }
+      }
+      return null;
+    }
+
+    tryAttachTether(nodeIndex) {
+      this.selectedNodeIndex = nodeIndex;
+      const node = this.level.nodes[nodeIndex];
+
+      if (this.level.hasCableSnap && this.cableCooldown > 0) {
+        this.showBanner("Cable snapped! Reconnecting winch...", "warn", 1.2);
+        return;
+      }
+
+      const d = dist(this.player.x, this.player.y, node.x, node.y);
+      if (d > CONFIG.TETHER_MAX_RANGE) {
+        this.showBanner(
+          `${node.name} is out of tether range. Move closer!`,
+          "warn",
+          2.0
+        );
+        return;
+      }
+
+      this.tetheredNodeIndex = nodeIndex;
+      this.cableIntegrity = 100;
+      this.tutorial.hasTethered = true;
+      this.sfx.attach();
+      this.showBanner(`Tethered to ${node.name}! Hold LMB or Space to pull.`, "info", 2.0);
+    }
+
+    releaseTether() {
+      if (this.tetheredNodeIndex !== -1) {
+        this.tetheredNodeIndex = -1;
+        this.cableIntegrity = 100;
+        this.sfx.release();
+      }
+    }
+
+    selectWheel(idx) {
+      const node = this.getActivePlanisphereNode();
+      if (!node) return;
+      if (idx >= 0 && idx < node.wheels.length) {
+        this.selectedWheelIndex = idx;
+      }
+    }
+
+    cycleWheel() {
+      const node = this.getActivePlanisphereNode();
+      if (!node) return;
+      this.selectedWheelIndex = (this.selectedWheelIndex + 1) % node.wheels.length;
+    }
+
+    getActivePlanisphereNode() {
+      let nearestIdx = -1;
+      let nearestDist = Infinity;
+      for (let i = 0; i < this.level.nodes.length; i++) {
+        const n = this.level.nodes[i];
+        const d = dist(this.player.x, this.player.y, n.x, n.y);
+        if (d <= CONFIG.NODE_INTERACT_RADIUS && d < nearestDist) {
+          nearestDist = d;
+          nearestIdx = i;
+        }
+      }
+      if (nearestIdx !== -1) {
+        this.selectedNodeIndex = nearestIdx;
+        return this.level.nodes[nearestIdx];
+      }
+      return this.level.nodes[this.selectedNodeIndex] || null;
+    }
+
+    rotateWheel(node, wheel, deltaRad) {
+      if (node.solved) return;
+      const wasAligned = wheel.aligned;
+      wheel.angle = normalizeAngle(wheel.angle + deltaRad);
+      wheel.aligned = angleDiff(wheel.angle, wheel.targetAngle) <= wheel.tolerance;
+      this.sfx.wheelTick();
+
+      if (!wasAligned && wheel.aligned) {
+        this.sfx.alignWheel();
+        this.spawnBurst(node.x, node.y, "#5ce1e6", 16);
+        this.showBanner(`${wheel.name} aligned!`, "info", 1.8);
+      }
+
+      if (node.wheels.every((w) => w.aligned)) {
+        node.solved = true;
+        this.sfx.solveNode();
+        this.spawnBurst(node.x, node.y, "#f5ce82", 38);
+        this.checkPortalUnlock(node);
+      }
+    }
+
+    checkPortalUnlock(justSolvedNode) {
+      const solvedCount = this.level.nodes.filter((n) => n.solved).length;
+      const total = this.level.nodes.length;
+      if (solvedCount === total) {
+        this.level.portal.open = true;
+        this.sfx.portalOpen();
+        this.spawnBurst(this.level.portal.x, this.level.portal.y, "#5ce1e6", 50);
+        this.showBanner("Portal unlocked! Walk into the glowing Sky Portal.", "info", 4.0);
+      } else {
+        this.showBanner(
+          `${justSolvedNode.name} solved (${solvedCount}/${total})! Move to the next node.`,
+          "info",
+          2.6
+        );
+      }
+    }
+
+    spawnBurst(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 45 + Math.random() * 145;
+        this.particles.push({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          life: 0.45 + Math.random() * 0.45,
+          maxLife: 0.9,
+          color,
+          size: 2 + Math.random() * 2.8,
+        });
+      }
+    }
+
+    // =======================================================================
+    // SEQUENTIAL TUTORIAL (LEVEL 1)
+    // =======================================================================
+    updateTutorialStep() {
+      if (this.levelIndex !== 0) return;
+      const node = this.level.nodes[0];
+      const dToNode = dist(this.player.x, this.player.y, node.x, node.y);
+      if (dToNode <= CONFIG.NODE_INTERACT_RADIUS) {
+        this.tutorial.hasPulledNear = true;
+      }
+
+      if (this.level.portal.open) {
+        this.tutorial.step = 6;
+      } else if (node.wheels[0].aligned) {
+        this.tutorial.step = 5;
+      } else if (this.tutorial.hasPulledNear) {
+        this.tutorial.step = 4;
+      } else if (this.tutorial.hasTethered) {
+        this.tutorial.step = 3;
+      } else if (this.tutorial.movedDist >= 40) {
+        this.tutorial.step = 2;
+      } else {
