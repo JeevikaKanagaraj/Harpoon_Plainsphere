@@ -1816,3 +1816,181 @@
         const nearPortal =
           dist(this.player.x, this.player.y, p.x, p.y) <=
           CONFIG.PORTAL_INTERACT_E_RADIUS;
+
+        ctx.fillStyle = "#9bf6ff";
+        ctx.font = "bold 13px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("PORTAL UNLOCKED", 0, -CONFIG.PORTAL_RADIUS - 16);
+
+        ctx.fillStyle = "#eefaff";
+        ctx.font = "600 11.5px Segoe UI, sans-serif";
+        ctx.fillText(
+          nearPortal ? "Walk in or press [E]" : "Walk in to enter",
+          0,
+          CONFIG.PORTAL_RADIUS + 20
+        );
+      } else {
+        ctx.fillStyle = "rgba(12, 22, 46, 0.78)";
+        ctx.beginPath();
+        ctx.arc(0, 0, CONFIG.PORTAL_RADIUS, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(212, 163, 75, 0.45)";
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+
+        ctx.fillStyle = "#9fb7d4";
+        ctx.font = "bold 11.5px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("PORTAL LOCKED", 0, -CONFIG.PORTAL_RADIUS - 12);
+      }
+
+      ctx.restore();
+    }
+
+    drawPlanisphereNode(ctx, node, nodeIndex) {
+      const isSelected = this.selectedNodeIndex === nodeIndex;
+      const isTethered = this.tetheredNodeIndex === nodeIndex;
+      const isHovered = this.hoveredNodeIndex === nodeIndex;
+      const playerNear =
+        dist(this.player.x, this.player.y, node.x, node.y) <=
+        CONFIG.NODE_INTERACT_RADIUS;
+
+      ctx.save();
+      ctx.translate(node.x, node.y);
+
+      // Interaction zone ring when near
+      if (playerNear && !node.solved) {
+        ctx.strokeStyle = "rgba(92, 225, 230, 0.32)";
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.arc(0, 0, CONFIG.NODE_INTERACT_RADIUS, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Outer brass housing
+      const outerR = node.wheels[0].radius + 16;
+      ctx.fillStyle = "rgba(9, 18, 40, 0.92)";
+      ctx.beginPath();
+      ctx.arc(0, 0, outerR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = node.solved
+        ? "#5ce1e6"
+        : isTethered || isHovered
+        ? "#f5ce82"
+        : isSelected
+        ? "#d4a34b"
+        : "rgba(212, 163, 75, 0.55)";
+      ctx.lineWidth = isSelected || isTethered || isHovered ? 3.5 : 2.2;
+      ctx.stroke();
+
+      // Degree tick marks on housing rim
+      ctx.strokeStyle = "rgba(245, 206, 130, 0.35)";
+      ctx.lineWidth = 1.2;
+      for (let t = 0; t < 24; t++) {
+        const a = (t / 24) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * (outerR - 6), Math.sin(a) * (outerR - 6));
+        ctx.lineTo(Math.cos(a) * (outerR - 1), Math.sin(a) * (outerR - 1));
+        ctx.stroke();
+      }
+
+      // Faint dashed target constellation preview so beginners see the goal shape
+      if (!node.solved) {
+        ctx.strokeStyle = "rgba(92, 225, 230, 0.24)";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 4]);
+        for (const [wA, sA, wB, sB] of node.constellationEdges) {
+          const wheelA = node.wheels[wA];
+          const wheelB = node.wheels[wB];
+          const a1 = wheelA.targetAngle + wheelA.stars[sA];
+          const a2 = wheelB.targetAngle + wheelB.stars[sB];
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a1) * wheelA.radius, Math.sin(a1) * wheelA.radius);
+          ctx.lineTo(Math.cos(a2) * wheelB.radius, Math.sin(a2) * wheelB.radius);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      }
+
+      // Draw each star-wheel mask
+      node.wheels.forEach((wheel, wIdx) => {
+        const wheelSelected =
+          playerNear && isSelected && this.selectedWheelIndex === wIdx;
+        const isOuter = wheel.kind === "outer";
+
+        // Target sockets (fixed at targetAngle)
+        for (const localStarAngle of wheel.stars) {
+          const ta = wheel.targetAngle + localStarAngle;
+          const sx = Math.cos(ta) * wheel.radius;
+          const sy = Math.sin(ta) * wheel.radius;
+
+          ctx.strokeStyle = wheel.aligned
+            ? "#5ce1e6"
+            : isOuter
+            ? "rgba(245, 206, 130, 0.8)"
+            : "rgba(92, 225, 230, 0.8)";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 9, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Rotating wheel ring (Gold for Outer, Turquoise/Lavender for Inner)
+        ctx.strokeStyle = wheel.aligned
+          ? "#5ce1e6"
+          : wheelSelected
+          ? isOuter
+            ? "#ffd97d"
+            : "#8be9fd"
+          : isOuter
+          ? "rgba(212, 163, 75, 0.65)"
+          : "rgba(169, 155, 212, 0.72)";
+        ctx.lineWidth = wheelSelected ? 4.5 : 2.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, wheel.radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Rotating star markers on the wheel
+        for (const localStarAngle of wheel.stars) {
+          const sa = wheel.angle + localStarAngle;
+          const sx = Math.cos(sa) * wheel.radius;
+          const sy = Math.sin(sa) * wheel.radius;
+
+          ctx.fillStyle = wheel.aligned
+            ? "#9bf6ff"
+            : isOuter
+            ? "#f5ce82"
+            : "#a99bd4";
+          ctx.beginPath();
+          ctx.arc(sx, sy, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      // Solved constellation lines
+      if (node.solved) {
+        ctx.strokeStyle = "#5ce1e6";
+        ctx.lineWidth = 2.6;
+        ctx.shadowColor = "#5ce1e6";
+        ctx.shadowBlur = 12;
+        for (const [wA, sA, wB, sB] of node.constellationEdges) {
+          const wheelA = node.wheels[wA];
+          const wheelB = node.wheels[wB];
+          const a1 = wheelA.angle + wheelA.stars[sA];
+          const a2 = wheelB.angle + wheelB.stars[sB];
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a1) * wheelA.radius, Math.sin(a1) * wheelA.radius);
+          ctx.lineTo(Math.cos(a2) * wheelB.radius, Math.sin(a2) * wheelB.radius);
+          ctx.stroke();
+        }
+        ctx.shadowBlur = 0;
+      }
+
+      // Center winch hub
+      ctx.fillStyle = node.solved ? "#5ce1e6" : "#d4a34b";
+      ctx.beginPath();
+      ctx.arc(0, 0, 12, 0, Math.PI * 2);
