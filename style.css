@@ -206,3 +206,107 @@ body {
   z-index: 12;
   pointer-events: none;
 }
+
+.tutorial-step-badge {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #081229;
+  background: var(--cyan);
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 5px;
+}
+
+.tutorial-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--brass-bright);
+  margin-bottom: 3px;
+}
+
+.tutorial-body {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ice);
+}
+
+/* Level 2 Node Checklist */
+.l2-checklist {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  width: 210px;
+  background: rgba(9, 20, 44, 0.88);
+  border: 1px solid rgba(212, 163, 75, 0.45);
+  border-radius: 10px;
+  padding: 9px 12px;
+  z-index: 12;
+  pointer-events: none;
+}
+
+.l2-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--brass-bright);
+  margin-bottom: 5px;
+}
+
+.l2-checklist ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.l2-checklist li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ice);
+}
+
+.l2-checklist li.solved {
+  color: var(--cyan);
+  font-weight: 700;
+}
+
+/* Quick Help Panel */
+.quick-help {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  width: 265px;
+  background: rgba(9, 19, 42, 0.94);
+  border: 1px solid rgba(212, 163, 75, 0.5);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12px;
+  z-index: 14;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+}
+
+.quick-help-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.quick-help-title {
+  font-weight: 700;
+  color: var(--brass-bright);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.quick-help-close {
+  background: transparent;
