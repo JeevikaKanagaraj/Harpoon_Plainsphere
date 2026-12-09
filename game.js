@@ -1461,3 +1461,181 @@
           this.ui.hudShadow.className = "hud-pill";
         }
       } else {
+        this.ui.hudShadow.classList.add("hidden");
+      }
+
+      // Level 1 Sequential Tutorial Card
+      if (this.levelIndex === 0) {
+        const steps = {
+          1: [
+            "Step 1 of 6",
+            "Move Your Explorer",
+            "Press W, A, S, D or the Arrow keys to walk across the floating cloud dock.",
+          ],
+          2: [
+            "Step 2 of 6",
+            "Attach Your Winch Tether",
+            "Left-click the glowing brass Lyra Winch in the center to fire your harpoon tether.",
+          ],
+          3: [
+            "Step 3 of 6",
+            "Pull Yourself to the Winch",
+            "Hold the Left Mouse Button or Spacebar to reel yourself into the planisphere ring.",
+          ],
+          4: [
+            "Step 4 of 6",
+            "Align the Outer Wheel (Gold)",
+            "Press Q / E—or drag the gold Outer Wheel with your mouse—until its gold stars lock into the dashed sockets.",
+          ],
+          5: [
+            "Step 5 of 6",
+            "Align the Inner Wheel (Cyan)",
+            "Press Tab (or click the Inner Wheel), then rotate with Q / E or mouse drag to complete the constellation.",
+          ],
+          6: [
+            "Step 6 of 6",
+            "Enter the Sky Portal",
+            "Portal unlocked! Walk into the glowing cyan Sky Portal (or press E next to it) to reach Level 2.",
+          ],
+        };
+        const [badge, title, body] = steps[this.tutorial.step] || steps[1];
+        this.ui.tutorialBadge.textContent = badge;
+        this.ui.tutorialTitle.textContent = title;
+        this.ui.tutorialBody.textContent = body;
+      }
+
+      // Level 2 Node Checklist
+      if (this.levelIndex === 1 && this.ui.l2NodeList) {
+        this.ui.l2NodeList.innerHTML = this.level.nodes
+          .map(
+            (n) =>
+              `<li class="${n.solved ? "solved" : ""}"><span>${n.name}</span><span>${
+                n.solved ? "✓" : "○"
+              }</span></li>`
+          )
+          .join("");
+      }
+    }
+
+    // =======================================================================
+    // RENDERING
+    // =======================================================================
+    render() {
+      const ctx = this.ctx;
+      const { width, height, dpr, scale, offsetX, offsetY } = this.view;
+
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // 1. Full-Bleed Celestial Sky (no black margins on any laptop aspect ratio)
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+      if (this.levelIndex === 0) {
+        skyGrad.addColorStop(0, "#071530");
+        skyGrad.addColorStop(0.5, "#0d2854");
+        skyGrad.addColorStop(1, "#153f6e");
+      } else {
+        skyGrad.addColorStop(0, "#060d24");
+        skyGrad.addColorStop(0.5, "#111b44");
+        skyGrad.addColorStop(1, "#1c2252");
+      }
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Subtle turquoise & cyan aurora glow
+      const aurora = ctx.createRadialGradient(
+        width * 0.65,
+        height * 0.25,
+        20,
+        width * 0.65,
+        height * 0.25,
+        Math.max(width, height) * 0.6
+      );
+      aurora.addColorStop(0, "rgba(45, 212, 191, 0.14)");
+      aurora.addColorStop(0.5, "rgba(92, 225, 230, 0.06)");
+      aurora.addColorStop(1, "rgba(92, 225, 230, 0)");
+      ctx.fillStyle = aurora;
+      ctx.fillRect(0, 0, width, height);
+
+      // Full-bleed twinkling starfield
+      for (const s of this.stars) {
+        const alpha =
+          0.35 + 0.55 * Math.sin(this.ambientTime * s.speed + s.twinkle);
+        ctx.fillStyle = s.cyan
+          ? `rgba(140, 245, 250, ${alpha.toFixed(2)})`
+          : `rgba(220, 238, 255, ${alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(s.nx * width, s.ny * height, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 2. Transform into 1280x720 World Space (preserving aspect ratio)
+      ctx.translate(offsetX, offsetY);
+      ctx.scale(scale, scale);
+
+      // Distant Sky-Whales & Turquoise Cloud Banks
+      for (const w of this.whales) {
+        this.drawSkyWhale(ctx, w);
+      }
+      this.drawClouds(ctx);
+
+      // Floating Cloud Docks
+      this.drawDocks(ctx);
+
+      // Portal
+      this.drawPortal(ctx);
+
+      // Planisphere Nodes & Star-Wheels
+      for (let i = 0; i < this.level.nodes.length; i++) {
+        this.drawPlanisphereNode(ctx, this.level.nodes[i], i);
+      }
+
+      // Winch Tether Cable
+      this.drawTether(ctx);
+
+      // Shadow Hazard & Trail (Level 2)
+      if (this.level.hasShadow) {
+        this.drawShadow(ctx);
+      }
+
+      // Player
+      this.drawPlayer(ctx);
+
+      // Level 1 Tutorial On-Canvas Beacon
+      if (this.state === STATES.PLAYING && this.levelIndex === 0) {
+        this.drawTutorialBeacon(ctx);
+      }
+
+      // Particles
+      for (const p of this.particles) {
+        ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+    }
+
+    drawSkyWhale(ctx, w) {
+      ctx.save();
+      const bob = Math.sin(this.ambientTime * 0.75 + w.phase) * 9;
+      ctx.translate(w.x, w.y + bob);
+      ctx.scale(w.scale, w.scale);
+
+      // Main silhouette
+      ctx.fillStyle =
+        this.levelIndex === 0
+          ? "rgba(18, 48, 86, 0.78)"
+          : "rgba(22, 32, 74, 0.76)";
+
+      ctx.beginPath();
+      ctx.moveTo(-130, 2);
+      ctx.quadraticCurveTo(-55, -52, 65, -32);
+      ctx.quadraticCurveTo(145, -16, 168, 8);
+      ctx.quadraticCurveTo(120, 38, 18, 34);
+      ctx.quadraticCurveTo(-72, 30, -130, 2);
+      ctx.fill();
+
+      // Dorsal fin
