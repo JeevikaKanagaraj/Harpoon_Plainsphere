@@ -1639,3 +1639,180 @@
       ctx.fill();
 
       // Dorsal fin
+      ctx.beginPath();
+      ctx.moveTo(-15, -36);
+      ctx.quadraticCurveTo(-28, -60, -5, -52);
+      ctx.lineTo(12, -33);
+      ctx.closePath();
+      ctx.fill();
+
+      // Pectoral flipper
+      ctx.beginPath();
+      ctx.moveTo(45, 22);
+      ctx.quadraticCurveTo(22, 54, -8, 46);
+      ctx.quadraticCurveTo(15, 28, 28, 22);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tail fluke
+      ctx.beginPath();
+      ctx.moveTo(-124, 2);
+      ctx.lineTo(-176, -26);
+      ctx.lineTo(-155, 2);
+      ctx.lineTo(-176, 26);
+      ctx.closePath();
+      ctx.fill();
+
+      // Bioluminescent markings
+      ctx.fillStyle = "rgba(92, 225, 230, 0.52)";
+      [-45, -5, 35, 75, 110].forEach((bx, idx) => {
+        ctx.beginPath();
+        ctx.arc(bx, -4 + (idx % 2) * 7, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.restore();
+    }
+
+    drawClouds(ctx) {
+      for (const c of this.clouds) {
+        const grad = ctx.createRadialGradient(
+          c.x,
+          c.y - c.ry * 0.25,
+          c.ry * 0.2,
+          c.x,
+          c.y,
+          c.rx
+        );
+        if (this.levelIndex === 0) {
+          grad.addColorStop(0, "rgba(110, 225, 235, 0.2)");
+          grad.addColorStop(0.6, "rgba(72, 168, 214, 0.11)");
+          grad.addColorStop(1, "rgba(72, 168, 214, 0)");
+        } else {
+          grad.addColorStop(0, "rgba(145, 165, 235, 0.16)");
+          grad.addColorStop(0.6, "rgba(95, 115, 190, 0.08)");
+          grad.addColorStop(1, "rgba(95, 115, 190, 0)");
+        }
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y, c.rx, c.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    drawDocks(ctx) {
+      for (const d of this.level.docks) {
+        // Fluffy turquoise/ice-blue cloud cushion beneath each dock
+        ctx.fillStyle =
+          this.levelIndex === 0
+            ? "rgba(100, 218, 232, 0.18)"
+            : "rgba(130, 178, 235, 0.14)";
+        ctx.beginPath();
+        ctx.roundRect(d.x - 10, d.y + 10, d.w + 20, d.h + 8, 20);
+        ctx.fill();
+
+        // Outer timber/stone hull
+        const grad = ctx.createLinearGradient(d.x, d.y, d.x, d.y + d.h);
+        grad.addColorStop(0, this.levelIndex === 0 ? "#24436e" : "#262d57");
+        grad.addColorStop(1, this.levelIndex === 0 ? "#162b4a" : "#161a38");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(d.x, d.y, d.w, d.h, 14);
+        ctx.fill();
+
+        // Warm brass rim
+        ctx.strokeStyle = "rgba(218, 170, 82, 0.72)";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Inner deck plank lines
+        ctx.strokeStyle = "rgba(190, 230, 255, 0.08)";
+        ctx.lineWidth = 1;
+        for (let px = d.x + 28; px < d.x + d.w - 10; px += 28) {
+          ctx.beginPath();
+          ctx.moveTo(px, d.y + 7);
+          ctx.lineTo(px, d.y + d.h - 7);
+          ctx.stroke();
+        }
+
+        // Brass corner bollards
+        const corners = [
+          [d.x + 10, d.y + 10],
+          [d.x + d.w - 10, d.y + 10],
+          [d.x + 10, d.y + d.h - 10],
+          [d.x + d.w - 10, d.y + d.h - 10],
+        ];
+        ctx.fillStyle = "#d4a34b";
+        for (const [cx, cy] of corners) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    drawPortal(ctx) {
+      const p = this.level.portal;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+
+      if (p.open) {
+        const pulse = 0.8 + 0.2 * Math.sin(this.ambientTime * 4.5);
+
+        // Expanding outer aura
+        const outerGlow = ctx.createRadialGradient(
+          0,
+          0,
+          8,
+          0,
+          0,
+          CONFIG.PORTAL_RADIUS * 1.9
+        );
+        outerGlow.addColorStop(0, "rgba(92, 225, 230, 0.45)");
+        outerGlow.addColorStop(1, "rgba(92, 225, 230, 0)");
+        ctx.fillStyle = outerGlow;
+        ctx.beginPath();
+        ctx.arc(0, 0, CONFIG.PORTAL_RADIUS * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Swirling vortex core
+        const radGrad = ctx.createRadialGradient(
+          0,
+          0,
+          4,
+          0,
+          0,
+          CONFIG.PORTAL_RADIUS
+        );
+        radGrad.addColorStop(0, "#ffffff");
+        radGrad.addColorStop(0.45, `rgba(92, 225, 230, ${(0.82 * pulse).toFixed(2)})`);
+        radGrad.addColorStop(1, "rgba(45, 212, 191, 0.15)");
+        ctx.fillStyle = radGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, CONFIG.PORTAL_RADIUS - 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rotating rune ring
+        ctx.strokeStyle = "#9bf6ff";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, CONFIG.PORTAL_RADIUS, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#f5ce82";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.arc(
+          0,
+          0,
+          CONFIG.PORTAL_RADIUS + 8,
+          this.ambientTime * 0.9,
+          this.ambientTime * 0.9 + Math.PI * 2
+        );
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const nearPortal =
+          dist(this.player.x, this.player.y, p.x, p.y) <=
+          CONFIG.PORTAL_INTERACT_E_RADIUS;
