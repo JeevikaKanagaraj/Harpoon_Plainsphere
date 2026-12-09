@@ -1994,3 +1994,136 @@
       ctx.fillStyle = node.solved ? "#5ce1e6" : "#d4a34b";
       ctx.beginPath();
       ctx.arc(0, 0, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#081229";
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Node Label & Status
+      ctx.font = "bold 12.5px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = node.solved ? "#9bf6ff" : "#f0f6ff";
+      const statusTxt = node.solved ? `${node.name} ✓` : node.name;
+      ctx.fillText(statusTxt, 0, -outerR - 11);
+
+      if (isHovered && this.tetheredNodeIndex !== nodeIndex) {
+        ctx.font = "600 11px Segoe UI, sans-serif";
+        ctx.fillStyle = "#f5ce82";
+        ctx.fillText("Click to Tether", 0, outerR + 16);
+      }
+
+      ctx.restore();
+    }
+
+    drawTether(ctx) {
+      if (this.tetheredNodeIndex === -1) return;
+      const node = this.level.nodes[this.tetheredNodeIndex];
+      const warn =
+        this.level.hasCableSnap &&
+        this.cableIntegrity <= CONFIG.CABLE_WARN_THRESHOLD;
+
+      ctx.save();
+      if (warn) {
+        const flash = Math.sin(this.ambientTime * 24) > 0;
+        ctx.strokeStyle = flash ? "#ff6b6b" : "#ffbe55";
+        ctx.lineWidth = 3.8;
+      } else {
+        ctx.strokeStyle = "#f5ce82";
+        ctx.lineWidth = 2.8;
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(this.player.x, this.player.y);
+      ctx.lineTo(node.x, node.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = warn
+        ? "rgba(255, 107, 107, 0.35)"
+        : "rgba(92, 225, 230, 0.32)";
+      ctx.lineWidth = 7;
+      ctx.stroke();
+
+      // Level 2 Cable Tension Bar near player
+      if (this.level.hasCableSnap) {
+        const barW = 46;
+        const barH = 6;
+        const bx = this.player.x - barW / 2;
+        const by = this.player.y - CONFIG.PLAYER_RADIUS - 16;
+        ctx.fillStyle = "rgba(8, 16, 36, 0.85)";
+        ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+        ctx.fillStyle = warn ? "#ff6b6b" : "#5ce1e6";
+        ctx.fillRect(bx, by, (barW * clamp(this.cableIntegrity, 0, 100)) / 100, barH);
+      }
+      ctx.restore();
+    }
+
+    drawShadow(ctx) {
+      // Draw recent shadow path breadcrumbs so 3s replay is visually obvious
+      if (this.shadow.active && this.shadowHistory.length > 2) {
+        const targetT = this.levelTime - CONFIG.SHADOW_DELAY;
+        ctx.save();
+        ctx.strokeStyle = "rgba(165, 95, 240, 0.25)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        let started = false;
+        for (const s of this.shadowHistory) {
+          if (s.t >= targetT - 0.8 && s.t <= targetT) {
+            if (!started) {
+              ctx.moveTo(s.x, s.y);
+              started = true;
+            } else {
+              ctx.lineTo(s.x, s.y);
+            }
+          }
+        }
+        if (started) ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(this.shadow.x, this.shadow.y);
+
+      if (!this.shadow.active) {
+        const progress = clamp(this.levelTime / CONFIG.SHADOW_DELAY, 0, 1);
+        ctx.strokeStyle = "rgba(180, 120, 255, 0.72)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(20, 12, 38, 0.65)";
+        ctx.beginPath();
+        ctx.arc(0, 0, 16, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const pulse = 1 + 0.12 * Math.sin(this.ambientTime * 7);
+        const grad = ctx.createRadialGradient(
+          0,
+          0,
+          4,
+          0,
+          0,
+          CONFIG.SHADOW_COLLISION_RADIUS * 1.5 * pulse
+        );
+        grad.addColorStop(0, "rgba(10, 6, 22, 0.96)");
+        grad.addColorStop(0.55, "rgba(48, 18, 76, 0.82)");
+        grad.addColorStop(1, "rgba(10, 6, 22, 0)");
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, CONFIG.SHADOW_COLLISION_RADIUS * 1.5 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ff6b6b";
+        ctx.beginPath();
+        ctx.arc(-5, -3, 2.7, 0, Math.PI * 2);
+        ctx.arc(5, -3, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(255, 107, 107, 0.5)";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, CONFIG.SHADOW_COLLISION_RADIUS, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
