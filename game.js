@@ -308,3 +308,158 @@
             },
           ],
           constellationEdges: [
+            [0, 0, 1, 0],
+            [1, 0, 0, 1],
+            [0, 1, 1, 1],
+            [1, 1, 0, 2],
+          ],
+        },
+        {
+          id: "node-b",
+          name: "Vela Drum",
+          x: 630,
+          y: 525,
+          solved: false,
+          wheels: [
+            {
+              name: "Outer Wheel",
+              shortTag: "1: OUTER",
+              kind: "outer",
+              radius: 76,
+              angle: 0.4,
+              targetAngle: 3.14,
+              tolerance: CONFIG.WHEEL_TOLERANCE,
+              stars: [0.3, 1.9, 4.7],
+              aligned: false,
+            },
+            {
+              name: "Inner Wheel",
+              shortTag: "2: INNER",
+              kind: "inner",
+              radius: 45,
+              angle: 2.9,
+              targetAngle: 0.85,
+              tolerance: CONFIG.WHEEL_TOLERANCE,
+              stars: [0.0, 2.7],
+              aligned: false,
+            },
+          ],
+          constellationEdges: [
+            [0, 0, 0, 1],
+            [0, 1, 1, 0],
+            [1, 0, 1, 1],
+            [1, 1, 0, 2],
+          ],
+        },
+        {
+          id: "node-c",
+          name: "Cygnus Crown",
+          x: 1035,
+          y: 445,
+          solved: false,
+          wheels: [
+            {
+              name: "Outer Wheel",
+              shortTag: "1: OUTER",
+              kind: "outer",
+              radius: 76,
+              angle: 4.5,
+              targetAngle: 1.25,
+              tolerance: CONFIG.WHEEL_TOLERANCE,
+              stars: [0.2, 2.4, 4.8],
+              aligned: false,
+            },
+            {
+              name: "Inner Wheel",
+              shortTag: "2: INNER",
+              kind: "inner",
+              radius: 45,
+              angle: 1.1,
+              targetAngle: 3.9,
+              tolerance: CONFIG.WHEEL_TOLERANCE,
+              stars: [0.6, 3.1],
+              aligned: false,
+            },
+          ],
+          constellationEdges: [
+            [0, 0, 1, 0],
+            [0, 1, 1, 0],
+            [1, 0, 1, 1],
+            [1, 1, 0, 2],
+          ],
+        },
+      ],
+      portal: {
+        x: 640,
+        y: 198,
+        open: false,
+      },
+    };
+  }
+
+  // =========================================================================
+  // 5. MAIN GAME CONTROLLER
+  // =========================================================================
+  class HarpoonPlanisphereGame {
+    constructor() {
+      this.stage = document.getElementById("game-stage");
+      this.canvas = document.getElementById("game-canvas");
+      this.ctx = this.canvas.getContext("2d");
+      this.sfx = new SoundFX();
+
+      // Viewport & World Transform
+      this.view = {
+        width: WORLD_W,
+        height: WORLD_H,
+        dpr: 1,
+        scale: 1,
+        offsetX: 0,
+        offsetY: 0,
+      };
+
+      // UI Elements
+      this.ui = {
+        hud: document.getElementById("hud"),
+        hudLevel: document.getElementById("hud-level-name"),
+        hudSolved: document.getElementById("hud-solved"),
+        hudNode: document.getElementById("hud-node"),
+        hudWheel: document.getElementById("hud-wheel"),
+        hudObjective: document.getElementById("hud-objective"),
+        hudContext: document.getElementById("hud-context"),
+        hudTether: document.getElementById("hud-tether"),
+        hudCable: document.getElementById("hud-cable"),
+        hudShadow: document.getElementById("hud-shadow"),
+        tutorialCard: document.getElementById("tutorial-card"),
+        tutorialBadge: document.getElementById("tutorial-step-badge"),
+        tutorialTitle: document.getElementById("tutorial-title"),
+        tutorialBody: document.getElementById("tutorial-body"),
+        l2Checklist: document.getElementById("level2-checklist"),
+        l2NodeList: document.getElementById("l2-node-list"),
+        quickHelp: document.getElementById("quick-help"),
+        eventBanner: document.getElementById("event-banner"),
+        screenStart: document.getElementById("screen-start"),
+        screenInstructions: document.getElementById("screen-instructions"),
+        screenPause: document.getElementById("screen-pause"),
+        screenLevelComplete: document.getElementById("screen-level-complete"),
+        screenVictory: document.getElementById("screen-victory"),
+        screenDefeat: document.getElementById("screen-defeat"),
+        btnMute: document.getElementById("btn-mute"),
+      };
+
+      // Game State
+      this.state = STATES.START;
+      this.instructionsReturnState = STATES.START;
+      this.levelIndex = 0;
+      this.level = createLevel(0);
+      this.levelTime = 0;
+      this.ambientTime = 0;
+
+      // Player & Tether
+      this.player = { x: 0, y: 0, vx: 0, vy: 0, facing: 0 };
+      this.selectedNodeIndex = 0;
+      this.selectedWheelIndex = 0;
+      this.tetheredNodeIndex = -1;
+      this.cableIntegrity = 100;
+      this.cableCooldown = 0;
+
+      // Level 1 Sequential Tutorial Progress
