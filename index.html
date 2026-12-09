@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Harpoon Planisphere</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Dedicated Top HUD Bar (outside canvas so it never overlaps gameplay) -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-left">
+        <div class="hud-badge" id="hud-level-name">Level 1</div>
+        <div class="hud-stat">
+          <span class="hud-label">Solved</span>
+          <span class="hud-value" id="hud-solved">0 / 1</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Node</span>
+          <span class="hud-value" id="hud-node">None</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Wheel</span>
+          <span class="hud-value" id="hud-wheel">—</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="hud-objective" id="hud-objective">Explore the dock</div>
+        <div class="hud-context" id="hud-context"></div>
+      </div>
