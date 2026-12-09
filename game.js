@@ -153,3 +153,158 @@
 
   function angleDiff(a, b) {
     const twoPi = Math.PI * 2;
+    let d = normalizeAngle(a) - normalizeAngle(b);
+    if (d > Math.PI) d -= twoPi;
+    if (d < -Math.PI) d += twoPi;
+    return Math.abs(d);
+  }
+
+  function pointInRect(x, y, r, margin = 0) {
+    return (
+      x >= r.x + margin &&
+      x <= r.x + r.w - margin &&
+      y >= r.y + margin &&
+      y <= r.y + r.h - margin
+    );
+  }
+
+  function pointInAnyDock(x, y, docks, margin = 12) {
+    for (let i = 0; i < docks.length; i++) {
+      if (pointInRect(x, y, docks[i], margin)) return true;
+    }
+    return false;
+  }
+
+  function nearestPointOnDocks(x, y, docks, margin = 14) {
+    let bestX = x;
+    let bestY = y;
+    let bestD = Infinity;
+    for (const r of docks) {
+      const cx = clamp(x, r.x + margin, r.x + r.w - margin);
+      const cy = clamp(y, r.y + margin, r.y + r.h - margin);
+      const d = dist(x, y, cx, cy);
+      if (d < bestD) {
+        bestD = d;
+        bestX = cx;
+        bestY = cy;
+      }
+    }
+    return { x: bestX, y: bestY, dist: bestD };
+  }
+
+  // =========================================================================
+  // 4. LEVEL DEFINITIONS
+  // =========================================================================
+  function createLevel(index) {
+    if (index === 0) {
+      // LEVEL 1: Calm Sky-Whale Docks
+      return {
+        index: 0,
+        name: "Level 1: Calm Sky-Whale Docks",
+        shortName: "Level 1",
+        hasShadow: false,
+        hasCableSnap: false,
+        spawn: { x: 235, y: 420 },
+        docks: [
+          { x: 130, y: 300, w: 310, h: 240, label: "Mooring Pier" },
+          { x: 420, y: 240, w: 460, h: 320, label: "Planisphere Deck" },
+          { x: 860, y: 150, w: 290, h: 230, label: "Portal Quay" },
+        ],
+        nodes: [
+          {
+            id: "node-1",
+            name: "Lyra Winch",
+            x: 650,
+            y: 400,
+            solved: false,
+            wheels: [
+              {
+                name: "Outer Wheel",
+                shortTag: "1: OUTER",
+                kind: "outer",
+                radius: 86,
+                angle: 1.35,
+                targetAngle: 0.0,
+                tolerance: CONFIG.WHEEL_TOLERANCE,
+                stars: [0.0, Math.PI * 0.55, Math.PI * 1.15],
+                aligned: false,
+              },
+              {
+                name: "Inner Wheel",
+                shortTag: "2: INNER",
+                kind: "inner",
+                radius: 50,
+                angle: 4.1,
+                targetAngle: 1.57,
+                tolerance: CONFIG.WHEEL_TOLERANCE,
+                stars: [0.25, Math.PI * 0.95],
+                aligned: false,
+              },
+            ],
+            constellationEdges: [
+              [0, 0, 0, 1],
+              [0, 1, 1, 0],
+              [1, 0, 1, 1],
+              [1, 1, 0, 2],
+            ],
+          },
+        ],
+        portal: {
+          x: 1020,
+          y: 255,
+          open: false,
+        },
+      };
+    }
+
+    // LEVEL 2: Fractured Sky-Whale Docks
+    return {
+      index: 1,
+      name: "Level 2: Fractured Sky-Whale Docks",
+      shortName: "Level 2",
+      hasShadow: true,
+      hasCableSnap: true,
+      spawn: { x: 190, y: 550 },
+      docks: [
+        { x: 110, y: 410, w: 240, h: 220, label: "West Fluke" },
+        { x: 330, y: 505, w: 170, h: 58, label: "Rivet Bridge" },
+        { x: 480, y: 420, w: 300, h: 210, label: "Central Rig" },
+        { x: 760, y: 495, w: 170, h: 58, label: "Rope Span" },
+        { x: 910, y: 330, w: 255, h: 260, label: "East Astrolabe" },
+        { x: 740, y: 185, w: 220, h: 58, label: "Skyway" },
+        { x: 510, y: 115, w: 260, h: 170, label: "Portal Sanctuary" },
+        { x: 205, y: 220, w: 58, h: 210, label: "Chain Walk" },
+        { x: 205, y: 175, w: 325, h: 58, label: "North Span" },
+      ],
+      nodes: [
+        {
+          id: "node-a",
+          name: "Cetus Anchor",
+          x: 230,
+          y: 495,
+          solved: false,
+          wheels: [
+            {
+              name: "Outer Wheel",
+              shortTag: "1: OUTER",
+              kind: "outer",
+              radius: 76,
+              angle: 2.4,
+              targetAngle: 0.6,
+              tolerance: CONFIG.WHEEL_TOLERANCE,
+              stars: [0.0, 2.1, 4.2],
+              aligned: false,
+            },
+            {
+              name: "Inner Wheel",
+              shortTag: "2: INNER",
+              kind: "inner",
+              radius: 45,
+              angle: 5.1,
+              targetAngle: 2.0,
+              tolerance: CONFIG.WHEEL_TOLERANCE,
+              stars: [0.4, 3.4],
+              aligned: false,
+            },
+          ],
+          constellationEdges: [
