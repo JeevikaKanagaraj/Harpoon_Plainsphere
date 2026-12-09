@@ -1,0 +1,104 @@
+:root {
+  --bg-deep: #061024;
+  --bg-navy: #0c1d3d;
+  --panel-bg: rgba(10, 22, 48, 0.94);
+  --panel-border: rgba(218, 170, 82, 0.62);
+  --brass: #d4a34b;
+  --brass-bright: #f5ce82;
+  --ice: #d6ecff;
+  --ice-muted: #93b8dc;
+  --lavender: #a99bd4;
+  --cyan: #5ce1e6;
+  --turquoise: #2dd4bf;
+  --cyan-glow: rgba(92, 225, 230, 0.35);
+  --danger: #ff6b6b;
+  --warning: #ffbe55;
+  --success: #6ee7b7;
+  --text-main: #f0f6ff;
+  --text-dim: #a9c1dc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-deep);
+  color: var(--text-main);
+  font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  user-select: none;
+}
+
+#app {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Dedicated Top HUD Bar */
+.hud {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background: linear-gradient(180deg, #0b1836 0%, #081229 100%);
+  border-bottom: 1px solid rgba(212, 163, 75, 0.35);
+  z-index: 20;
+}
+
+.hud-left,
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.hud-center {
+  flex: 1 1 auto;
+  min-width: 220px;
+  text-align: center;
+  background: rgba(14, 30, 62, 0.85);
+  border: 1px solid rgba(92, 225, 230, 0.32);
+  border-radius: 10px;
+  padding: 5px 14px;
+}
+
+.hud-objective {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-context {
+  font-size: 11.5px;
+  color: var(--cyan);
+  margin-top: 1px;
+  min-height: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-badge {
+  background: linear-gradient(135deg, rgba(212, 163, 75, 0.28), rgba(140, 98, 35, 0.4));
+  border: 1px solid var(--brass);
+  color: var(--brass-bright);
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
