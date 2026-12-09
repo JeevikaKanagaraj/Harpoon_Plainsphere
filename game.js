@@ -2127,3 +2127,91 @@
         ctx.arc(0, 0, CONFIG.SHADOW_COLLISION_RADIUS, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
+      }
+
+      ctx.restore();
+    }
+
+    drawPlayer(ctx) {
+      ctx.save();
+      ctx.translate(this.player.x, this.player.y);
+
+      ctx.fillStyle = "rgba(92, 225, 230, 0.22)";
+      ctx.beginPath();
+      ctx.arc(0, 0, CONFIG.PLAYER_RADIUS + 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#d6ecff";
+      ctx.strokeStyle = "#f5ce82";
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, CONFIG.PLAYER_RADIUS, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#5ce1e6";
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.rotate(this.player.facing);
+      ctx.fillStyle = "#f5ce82";
+      ctx.beginPath();
+      ctx.moveTo(CONFIG.PLAYER_RADIUS + 6, 0);
+      ctx.lineTo(CONFIG.PLAYER_RADIUS - 4, -5.5);
+      ctx.lineTo(CONFIG.PLAYER_RADIUS - 4, 5.5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    drawTutorialBeacon(ctx) {
+      const node = this.level.nodes[0];
+      const portal = this.level.portal;
+      const pulse = 0.55 + 0.45 * Math.sin(this.ambientTime * 5);
+
+      let tx = null;
+      let ty = null;
+      let tr = 0;
+      let color = "#5ce1e6";
+
+      if (this.tutorial.step === 2 || this.tutorial.step === 3) {
+        tx = node.x;
+        ty = node.y;
+        tr = 112 + pulse * 8;
+        color = "#f5ce82";
+      } else if (this.tutorial.step === 4) {
+        tx = node.x;
+        ty = node.y;
+        tr = node.wheels[0].radius + 4 + pulse * 3;
+        color = "#f5ce82";
+      } else if (this.tutorial.step === 5) {
+        tx = node.x;
+        ty = node.y;
+        tr = node.wheels[1].radius + 4 + pulse * 3;
+        color = "#5ce1e6";
+      } else if (this.tutorial.step === 6) {
+        tx = portal.x;
+        ty = portal.y;
+        tr = CONFIG.PORTAL_RADIUS + 14 + pulse * 8;
+        color = "#5ce1e6";
+      }
+
+      if (tx === null) return;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.45 + 0.4 * pulse;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.arc(tx, ty, tr, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    window.__harpoonGame = new HarpoonPlanisphereGame();
+  });
+})();
