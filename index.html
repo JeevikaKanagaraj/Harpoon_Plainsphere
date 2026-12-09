@@ -64,3 +64,36 @@
       <!-- Compact In-Game Help Panel -->
       <aside id="quick-help" class="quick-help hidden">
         <div class="quick-help-header">
+          <span class="quick-help-title">Controls</span>
+          <button id="btn-close-help" class="quick-help-close" type="button" aria-label="Close Controls">×</button>
+        </div>
+        <ul>
+          <li><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</li>
+          <li><kbd>Click Node</kbd> Attach Tether</li>
+          <li><kbd>Hold LMB</kbd> / <kbd>Space</kbd> Pull Tether</li>
+          <li><kbd>Q</kbd> / <kbd>E</kbd> or <kbd>Drag</kbd> Rotate Wheel</li>
+          <li><kbd>Tab</kbd> / <kbd>1</kbd> <kbd>2</kbd> Switch Wheel</li>
+          <li><kbd>RMB</kbd> / <kbd>Esc</kbd> Release Tether</li>
+          <li><kbd>P</kbd> Pause &nbsp; <kbd>R</kbd> Restart &nbsp; <kbd>M</kbd> Mute</li>
+        </ul>
+      </aside>
+
+      <!-- Toast / Event Banner -->
+      <div id="event-banner" class="event-banner hidden" role="status"></div>
+
+      <!-- Start Screen -->
+      <section id="screen-start" class="overlay">
+        <div class="panel panel-hero">
+          <div class="eyebrow">Celestial Mechanical Puzzle</div>
+          <h1>Harpoon Planisphere</h1>
+          <p class="premise">
+            Explore floating cloud docks moored beside ancient sky-whales.
+            Fire your winch-tether to brass planisphere nodes, rotate concentric
+            star-wheel masks to align lost constellations, and open the sky portals—while
+            outmaneuvering your own 3-second delayed shadow.
+          </p>
+          <div class="button-row">
+            <button id="btn-start" class="btn btn-primary" type="button">Start Expedition (Enter)</button>
+            <button id="btn-instructions" class="btn btn-secondary" type="button">Controls &amp; Guide</button>
+          </div>
+          <div class="controls-preview">
